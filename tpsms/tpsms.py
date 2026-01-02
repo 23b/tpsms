@@ -115,18 +115,19 @@ class TPLinkSMSClient:
         }
         await self.authenticate()
         box_oid, entry_oid = oid_map[box_type]
+        field_map = {
+            "unread": ["index", "from", "content", "receivedTime", "unread"],
+            "received": ["index", "from", "content", "receivedTime", "unread"],
+            "sent": ["index", "to", "content"],
+            "draft": ["index", "to", "content"]
+        }
+        fields = field_map.get(box_type, ["index", "content"])
+
         actions = [
-            (
-                ACT.SET,
-                box_oid,
-                {"pageNumber": page_number},
-                "0,0,0,0,0,0",
-                "0,0,0,0,0,0"
-            ),
             (
                 ACT.GS,
                 entry_oid,
-                ["index", "from", "content", "receivedTime", "unread"],
+                fields,
                 "0,0,0,0,0,0",
                 "0,0,0,0,0,0"
             )
@@ -143,7 +144,13 @@ class TPLinkSMSClient:
         if result and result.get("error") == 0:
             for action in result.get("actions", []):
                 if action["req"][1] == entry_oid:
-                    for entry in action["res"].get("attributes", []):
+                    responses = action["res"] if isinstance(action["res"], list) else [action["res"]]
+                    
+                    for response in responses:
+                        if not response or "attributes" not in response:
+                            continue
+                            
+                        entry = response["attributes"]
                         if "content" in entry:
                             entry["content"] = do_escape_char_decode(entry["content"])
         return result
