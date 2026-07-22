@@ -1,185 +1,111 @@
-# TP-Link SMS Client
+# tpsms fork for Archer MR600 v2
 
-A Python package for interacting with SMS and USSD functionality on TP-Link routers, such as the TL-MR6400. This package allows you to send SMS messages, read messages (unread, received, sent, draft), retrieve SMS configuration, and send USSD codes via the router's API.
+This repository is a fork of the upstream project at:
+https://github.com/mosiiisom/tpsms
 
-This project is a Python port of the node-tplink-api Node.js library, adapted for Python with asynchronous HTTP requests and special character encoding for compatibility with TP-Link routers.
+This README documents only fork-specific behavior and additions.
 
-## Features
+## Scope of this fork
 
-- Authenticate with the TP-Link router's admin interface.
-- Send SMS messages with proper encoding for newline (`\n`) and carriage return (`\r`) characters.
-- Read SMS messages from various boxes (unread, received, sent, draft) with pagination support.
-- Retrieve SMS configuration settings (e.g., enable status, service center number).
-- Send and receive USSD codes (e.g., `*123#` for balance checks).
+This fork is specifically modified and tested with:
 
-## Installation
+- Router model: TP-Link Archer MR600 v2
+- Firmware: (EU)_V2_1.9.0
 
-### Prerequisites
+Compatibility with other models or firmware versions is not guaranteed by this fork documentation.
 
-- Python 3.7 or higher
-- A TP-Link router with SMS/USSD support (e.g., TL-MR6400)
-- Network access to the router (e.g., `http://192.168.1.1`)
+## Fork changes
 
-### Install via pip
+This fork includes the following practical changes for the MR600 setup above:
 
-1. Clone the repository or download the package:
+- Authentication/request flow adjustments validated against MR600 v2 firmware (EU)_V2_1.9.0.
+- HTTPS-first script defaults for local router access.
+- New helper script: run_sms.sh.
+- New automation script: pingpong.py.
 
-   ```bash
-   git clone https://github.com/mosiiisom/tplink_sms.git
-   cd tplink_sms
-   ```
+## Script runner: run_sms.sh
 
-2. Install the package locally:
+Use run_sms.sh as the recommended entrypoint for this fork.
 
-   ```bash
-   pip install .
-   ```
+Supported commands:
 
-   For development, use editable mode:
+- latest
+- send
+- pingpong
 
-   ```bash
-   pip install -e .
-   ```
-
-### Dependencies
-
-Listed in `requirements.txt`:
-
-- `requests>=2.28.0`
-
-If you use `aiohttp` for asynchronous HTTP requests, add:
-
-- `aiohttp>=3.8.0`
-
-Install dependencies manually if needed:
-
-```bash
-pip install -r requirements.txt
-```
-
-## Usage
-
-### Quick Start (Recommended)
-
-If your pyenv/Homebrew Python cannot reach the router (for example `Errno 65: No route to host`), use the helper script:
+Examples:
 
 ```bash
 ROUTER_IP="https://192.168.1.1" ROUTER_USERNAME="admin" ROUTER_PASSWORD="your_password" ./run_sms.sh latest
+ROUTER_IP="https://192.168.1.1" ROUTER_USERNAME="admin" ROUTER_PASSWORD="your_password" ./run_sms.sh send +1234567890 "hello"
+ROUTER_IP="https://192.168.1.1" ROUTER_USERNAME="admin" ROUTER_PASSWORD="your_password" ./run_sms.sh pingpong
 ```
 
-Other commands:
+What run_sms.sh does:
+
+- Uses a local virtual environment folder named .venv_sys.
+- Creates .venv_sys if it does not exist.
+- Installs minimal runtime dependencies automatically if missing.
+- On LibreSSL-based Python environments, enforces urllib3<2 to avoid NotOpenSSLWarning noise.
+
+## .venv_sys setup (not part of the repository)
+
+.venv_sys is a local environment and should not be committed.
+
+Manual setup option:
 
 ```bash
-./run_sms.sh send <phone_number> "message"
-./run_sms.sh pingpong
+/usr/bin/python3 -m venv .venv_sys
+source .venv_sys/bin/activate
+python -m pip install --upgrade pip
+python -m pip install requests python-dotenv pycryptodome "urllib3<2"
 ```
 
-This script uses `.venv_sys` (created with `/usr/bin/python3`) and auto-installs minimal runtime dependencies if missing.
+After that, you can run scripts either directly or through run_sms.sh.
 
-The `TPLinkSMSClient` class provides a high-level interface for interacting with the router's SMS and USSD features. Below are example usage scenarios.
+## pingpong.py
 
-### Example: Basic Operations
+pingpong.py is an additional script in this fork that implements a simple Ping/Pong SMS automation flow.
 
-```python
-import asyncio
-from tplink_sms.client import TPLinkSMSClient
+High-level behavior:
 
-async def main():
-    # Initialize the client
-    client = TPLinkSMSClient(
-        base_url="http://192.168.1.1",
-        password="your_router_password",
-        username="admin"
-    )
+1. Reads incoming SMS messages and finds the latest message whose content starts with the configured Ping text.
+2. Reads sent SMS messages and finds the latest message exactly equal to the configured Pong text.
+3. Sends a Pong reply only when needed:
+- no previous Pong found, or
+- Ping is newer than the latest Pong.
 
-    # Get SMS configuration
-    config = await client.get_sms_config()
-    print("SMS Config:", config)
+### Configuration
 
-    # Get total number of unread messages
-    total_unread = await client.get_total_messages("unread")
-    print(f"Total Unread Messages: {total_unread}")
+pingpong.py reads configuration from environment variables (with defaults):
 
-    # Read unread messages (first page)
-    messages = await client.read_messages("unread", page_number=1)
-    print("Unread Messages:", messages)
+- ROUTER_IP (default: https://192.168.1.1)
+- ROUTER_USERNAME (default: admin)
+- ROUTER_PASSWORD (required)
+- PING_TEXT (default: Ping)
+- PONG_TEXT (default: Pong)
+- NOTIFY_ENABLED (default: False)
+- NOTIFY_NUMBER (default: +1234567890)
+- NOTIFY_SUCCESS (default: Automated Pong sent.)
+- NOTIFY_FAILURE (default: Failed to send Pong message.)
 
-    # Send an SMS
-    result = await client.send_sms("9123456789", "Hello,\nTest message.")
-    print("Send SMS Result:", result)
+CLI options:
 
-    # Send a USSD code
-    ussd_result = await client.send_ussd_code("*123#")
-    print("USSD Result:", ussd_result)
+- --ping
+- --pong
+- --notify
+- --notify-number
 
-if __name__ == "__main__":
-    asyncio.run(main())
+Examples:
+
+```bash
+ROUTER_IP="https://192.168.1.1" ROUTER_USERNAME="admin" ROUTER_PASSWORD="your_password" ./run_sms.sh pingpong
+ROUTER_IP="https://192.168.1.1" ROUTER_USERNAME="admin" ROUTER_PASSWORD="your_password" ./run_sms.sh pingpong --ping "Trigger" --pong "Reply"
+ROUTER_IP="https://192.168.1.1" ROUTER_USERNAME="admin" ROUTER_PASSWORD="your_password" ./run_sms.sh pingpong --notify --notify-number +1234567890
 ```
-
-### Example: Reading All Messages with Pagination
-
-```python
-import asyncio
-from tplink_sms.client import TPLinkSMSClient
-
-async def main():
-    client = TPLinkSMSClient(
-        base_url="http://192.168.1.1",
-        password="your_router_password"
-    )
-
-    # Read all received messages
-    box_types = ["unread", "received", "sent", "draft"]
-    page_size = 10  # Adjust based on router's page size
-    for box_type in box_types:
-        total = await client.get_total_messages(box_type)
-        print(f"Total {box_type} messages: {total}")
-
-        messages = []
-        for page in range(1, (total // page_size) + 2):
-            result = await client.read_messages(box_type, page_number=page)
-            if result and result.get("error") == 0:
-                for action in result.get("actions", []):
-                    if action["req"][1].endswith("MSGENTRY"):
-                        messages.extend(action["res"].get("attributes", []))
-            print(f"{box_type.capitalize()} messages page {page}:", result)
-        
-        print(f"All {box_type} messages:", messages)
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-## Configuration
-
-- **Base URL**: The router's IP address (e.g., `http://192.168.1.1`). Ensure your machine is on the same network.
-- **Password**: The admin password for the router's web interface.
-- **Username**: Typically `"admin"` (default for TP-Link routers).
-- **Character Encoding**: The package automatically encodes newlines (`\n`) as `chr(18)` and carriage returns (`\r`) as `chr(17`) for SMS and USSD content, as required by the TL-MR6400.
 
 ## Notes
 
-- **Authentication**: The client re-authenticates before each operation to ensure session validity. This is necessary due to the router's session timeout behavior.
-- **Pagination**: The router may limit messages per page (default assumed to be 10). Adjust `page_size` if needed.
-- **Error Handling**: Check the `error` field in API responses (`0` indicates success). Debug issues by enabling logging in `fetch_cgi_gdpr.py`.
-## Contributing
-
-Contributions are welcome! To contribute:
-
-1. Fork the repository: `https://github.com/mosiiisom/tplink_sms`
-2. Create a feature branch: `git checkout -b feature/your-feature`
-3. Commit changes: `git commit -m "Add your feature"`
-4. Push to the branch: `git push origin feature/your-feature`
-5. Open a pull request.
-
-Please include tests and update documentation as needed.
-
-## Issues
-
-Report bugs or feature requests at: https://github.com/mosiiisom/tplink_sms/issues
-
-For sensitive issues, contact the maintainer via a private email (not the `noreply` address) or through GitHub Issues.
-
-## License
-
-MIT License
+- This fork README intentionally avoids re-documenting upstream generic functionality.
+- For original package background and broader context, refer to upstream:
+  https://github.com/mosiiisom/tpsms
