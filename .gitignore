@@ -13,6 +13,8 @@ dist/
 *.egg
 pip-wheel-metadata/
 *.whl
+.venv312/
+.venv_sys/
 
 # PyCharm-specific ignores
 .idea/
