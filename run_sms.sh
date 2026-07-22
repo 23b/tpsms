@@ -15,11 +15,32 @@ python - <<'PY'
 import importlib.util
 import subprocess
 import sys
+import ssl
 
 required = ["requests", "dotenv", "Crypto"]
 missing = [m for m in required if importlib.util.find_spec(m) is None]
 if missing:
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "requests", "python-dotenv", "pycryptodome"])
+  subprocess.check_call([
+    sys.executable,
+    "-m",
+    "pip",
+    "install",
+    "requests",
+    "python-dotenv",
+    "pycryptodome",
+    "urllib3<2",
+  ])
+
+# macOS system Python can be linked against LibreSSL, which is noisy with urllib3 v2.
+if "LibreSSL" in ssl.OPENSSL_VERSION:
+  try:
+    import urllib3
+    major = int(urllib3.__version__.split(".", 1)[0])
+  except Exception:
+    major = 2
+
+  if major >= 2:
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "urllib3<2"])
 PY
 
 cmd="${1:-latest}"
