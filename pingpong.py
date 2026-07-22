@@ -14,13 +14,13 @@ ROUTER_IP = os.getenv("ROUTER_IP", "https://192.168.1.1")
 PASSWORD = os.getenv("ROUTER_PASSWORD")
 USERNAME = os.getenv("ROUTER_USERNAME", "admin")
 
-PING_TEXT = "Ping"
-PONG_TEXT = "Pong"
+PING_TEXT = os.getenv("PING_TEXT", "Ping")
+PONG_TEXT = os.getenv("PONG_TEXT", "Pong")
 
-NOTIFY_ENABLED = False
-NOTIFY_NUMBER = "+1234567890"
-NOTIFY_SUCCESS = "Automated Pong sent."
-NOTIFY_FAILURE = "Failed to send Pong message."
+NOTIFY_ENABLED = os.getenv("NOTIFY_ENABLED", "False").lower() in ("true", "1", "yes")
+NOTIFY_NUMBER = os.getenv("NOTIFY_NUMBER", "+1234567890")
+NOTIFY_SUCCESS = os.getenv("NOTIFY_SUCCESS", "Automated Pong sent.")
+NOTIFY_FAILURE = os.getenv("NOTIFY_FAILURE", "Failed to send Pong message.")
 
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
