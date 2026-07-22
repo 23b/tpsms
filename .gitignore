@@ -1,4 +1,7 @@
+.gitignore
+
 # Python-specific ignores
+.python-version
 __pycache__/
 *.py[cod]
 *$py.class

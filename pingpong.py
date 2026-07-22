@@ -10,7 +10,7 @@ from tpsms.execute import execute
 
 load_dotenv()
 
-ROUTER_IP = os.getenv("ROUTER_IP", "http://192.168.1.1")
+ROUTER_IP = os.getenv("ROUTER_IP", "https://192.168.1.1")
 PASSWORD = os.getenv("ROUTER_PASSWORD")
 USERNAME = os.getenv("ROUTER_USERNAME", "admin")
 

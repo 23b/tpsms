@@ -59,6 +59,23 @@ pip install -r requirements.txt
 
 ## Usage
 
+### Quick Start (Recommended)
+
+If your pyenv/Homebrew Python cannot reach the router (for example `Errno 65: No route to host`), use the helper script:
+
+```bash
+ROUTER_IP="https://192.168.1.1" ROUTER_USERNAME="admin" ROUTER_PASSWORD="your_password" ./run_sms.sh latest
+```
+
+Other commands:
+
+```bash
+./run_sms.sh send <phone_number> "message"
+./run_sms.sh pingpong
+```
+
+This script uses `.venv_sys` (created with `/usr/bin/python3`) and auto-installs minimal runtime dependencies if missing.
+
 The `TPLinkSMSClient` class provides a high-level interface for interacting with the router's SMS and USSD features. Below are example usage scenarios.
 
 ### Example: Basic Operations

@@ -39,7 +39,7 @@ async def fetch_cgi_gdpr(base_url, payload, encryption, sequence, session_id, to
     # print("Request body:", repr(body))
     # print("Sequence:", sequence)
 
-    response = requests.post(url, headers=headers, data=body)
+    response = requests.post(url, headers=headers, data=body, verify=False)
 
     # print("Response status:", response.status_code)
     # print("Response headers:", response.headers)

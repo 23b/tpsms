@@ -9,6 +9,7 @@ async def fetch_token_id(base_url, auth_times=1, session_id=None):
             "Referer": url,
             "Cookie": f"loginErrorShow={auth_times}; JSESSIONID={session_id}",
         },
+        verify=False,
     )
 
 

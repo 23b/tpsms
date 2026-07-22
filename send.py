@@ -16,7 +16,7 @@ async def main():
     message = sys.argv[2]
     
     client = TPLinkSMSClient(
-        base_url=os.getenv("ROUTER_IP", "http://192.168.1.1"),
+        base_url=os.getenv("ROUTER_IP", "https://192.168.1.1"),
         password=os.getenv("ROUTER_PASSWORD"),
         username=os.getenv("ROUTER_USERNAME", "admin")
     )
